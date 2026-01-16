@@ -1,0 +1,63 @@
+import React, { useState, useEffect } from 'react';
+import { SellerLayout } from '../components/SellerLayout';
+import { Card } from '../components/ui/card';
+import { Package, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import api from '../utils/api';
+
+export const SellerDashboard = () => {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const fetchStats = async () => {
+    try {
+      const response = await api.get('/seller/stats');
+      setStats(response.data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <SellerLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
+        </div>
+      </SellerLayout>
+    );
+  }
+
+  const kpis = [
+    { title: 'Total Commandes', value: stats?.total_orders || 0, icon: Package },
+    { title: 'Livrées', value: `${stats?.delivered_percent || 0}%`, icon: TrendingUp },
+    { title: 'Retournées', value: `${stats?.returned_percent || 0}%`, icon: TrendingDown },
+    { title: 'Revenu Total', value: `${stats?.revenue?.toFixed(3) || '0.000'} TND`, icon: DollarSign },
+  ];
+
+  return (
+    <SellerLayout>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        {kpis.map((kpi, i) => {
+          const Icon = kpi.icon;
+          return (
+            <Card key={i} className="p-6">
+              <div className="flex justify-between">
+                <div>
+                  <p className="text-xs uppercase text-slate-500">{kpi.title}</p>
+                  <p className="text-2xl font-bold">{kpi.value}</p>
+                </div>
+                <Icon className="h-6 w-6 text-slate-400" />
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </SellerLayout>
+  );
+};
